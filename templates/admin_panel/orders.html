@@ -1,0 +1,263 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PanApp - Gestionar Pedidos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <img src="{% static 'images/Horeb.jpg' %}" alt="PanApp" height="40" class="me-2">
+                Horeb App Admin
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link text-white" href="/admin-dashboard/">📊 Dashboard</a>
+                <a class="nav-link text-white" href="/admin/">⚙️ Admin Django</a>
+                <a class="nav-link text-white" href="/">🏠 Ver Tienda</a>
+                <span class="nav-link text-white">👨‍💼 {{ user.username }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>📋 Gestionar Pedidos</h2>
+                    <a href="/admin-dashboard/" class="btn btn-outline-primary">⬅️ Volver al Dashboard</a>
+                </div>
+
+                <!-- Mostrar mensajes -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <!-- Filtros -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="get" class="row g-3">
+                            <div class="col-md-4">
+                                <label for="status" class="form-label">Filtrar por Estado:</label>
+                                <select class="form-select" id="status" name="status" onchange="this.form.submit()">
+                                    <option value="">Todos los estados</option>
+                                    {% for value, label in status_choices %}
+                                        <option value="{{ value }}" {% if value == status_filter %}selected{% endif %}>
+                                            {{ label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary">🔍 Filtrar</button>
+                                <a href="/admin-orders/" class="btn btn-outline-secondary ms-2">🔄 Limpiar</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Lista de pedidos -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5>📦 Pedidos ({{ orders.count }} total)</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if orders %}
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Cliente</th>
+                                            <th>Fecha</th>
+                                            <th>Total</th>
+                                            <th>Estado</th>
+                                            <th>Items</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for order in orders %}
+                                        <tr>
+                                            <td>
+                                                <strong>#{{ order.id }}</strong>
+                                            </td>
+                                            <td>
+                                                <div>
+                                                    <strong>{{ order.user.first_name|default:order.user.username }}</strong><br>
+                                                    <small class="text-muted">{{ order.user.email }}</small><br>
+                                                    <small class="text-muted">📞 {{ order.delivery_phone }}</small>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {{ order.created_at|date:"d/m/Y" }}<br>
+                                                <small class="text-muted">{{ order.created_at|date:"H:i" }}</small>
+                                            </td>
+                                            <td>
+                                                <strong class="text-success">${{ order.total_amount }}</strong>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-{% if order.status == 'delivered' %}success{% elif order.status == 'cancelled' %}danger{% elif order.status == 'pending' %}warning{% else %}info{% endif %}">
+                                                    {{ order.get_status_display }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-info" type="button" data-bs-toggle="collapse" data-bs-target="#items-{{ order.id }}">
+                                                    👁️ Ver ({{ order.items.count }})
+                                                </button>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#statusModal{{ order.id }}">
+                                                        🔄 Cambiar Estado
+                                                    </button>
+                                                    <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#detailModal{{ order.id }}">
+                                                        📄 Detalles
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        
+                                        <!-- Fila colapsable con items -->
+                                        <tr class="collapse" id="items-{{ order.id }}">
+                                            <td colspan="7">
+                                                <div class="bg-light p-3 rounded">
+                                                    <h6>🛍️ Productos del Pedido:</h6>
+                                                    {% for item in order.items.all %}
+                                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                                            <span>{{ item.quantity }}x {{ item.product.name }}</span>
+                                                            <span>${{ item.total_price }}</span>
+                                                        </div>
+                                                    {% endfor %}
+                                                    {% if order.delivery_address %}
+                                                        <hr>
+                                                        <small><strong>📍 Dirección:</strong> {{ order.delivery_address }}</small>
+                                                    {% endif %}
+                                                    {% if order.notes %}
+                                                        <br><small><strong>📝 Notas:</strong> {{ order.notes }}</small>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                        </tr>
+
+                                        <!-- Modal para cambiar estado -->
+                                        <div class="modal fade" id="statusModal{{ order.id }}" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">🔄 Cambiar Estado - Pedido #{{ order.id }}</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <form method="post" action="{% url 'products:update_order_status' order.id %}">
+                                                        <div class="modal-body">
+                                                            {% csrf_token %}
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Estado Actual: 
+                                                                    <span class="badge bg-info">{{ order.get_status_display }}</span>
+                                                                </label>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label for="status{{ order.id }}" class="form-label">Nuevo Estado:</label>
+                                                                <select class="form-select" id="status{{ order.id }}" name="status" required>
+                                                                    {% for value, label in status_choices %}
+                                                                        <option value="{{ value }}" {% if value == order.status %}selected{% endif %}>
+                                                                            {{ label }}
+                                                                        </option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                            <button type="submit" class="btn btn-primary">✅ Actualizar Estado</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Modal de detalles -->
+                                        <div class="modal fade" id="detailModal{{ order.id }}" tabindex="-1">
+                                            <div class="modal-dialog modal-lg">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">📄 Detalles Completos - Pedido #{{ order.id }}</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="row">
+                                                            <div class="col-md-6">
+                                                                <h6>👤 Información del Cliente</h6>
+                                                                <p><strong>Nombre:</strong> {{ order.user.first_name|default:order.user.username }}</p>
+                                                                <p><strong>Email:</strong> {{ order.user.email }}</p>
+                                                                <p><strong>Teléfono:</strong> {{ order.delivery_phone }}</p>
+                                                                <p><strong>Dirección:</strong> {{ order.delivery_address }}</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <h6>📦 Información del Pedido</h6>
+                                                                <p><strong>Fecha:</strong> {{ order.created_at|date:"d/m/Y H:i" }}</p>
+                                                                <p><strong>Estado:</strong> {{ order.get_status_display }}</p>
+                                                                <p><strong>Total:</strong> ${{ order.total_amount }}</p>
+                                                                {% if order.notes %}
+                                                                    <p><strong>Notas:</strong> {{ order.notes }}</p>
+                                                                {% endif %}
+                                                            </div>
+                                                        </div>
+                                                        <hr>
+                                                        <h6>🛍️ Productos</h6>
+                                                        <div class="table-responsive">
+                                                            <table class="table table-sm">
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>Producto</th>
+                                                                        <th>Cantidad</th>
+                                                                        <th>Precio Unit.</th>
+                                                                        <th>Total</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    {% for item in order.items.all %}
+                                                                    <tr>
+                                                                        <td>{{ item.product.name }}</td>
+                                                                        <td>{{ item.quantity }}</td>
+                                                                        <td>${{ item.price }}</td>
+                                                                        <td>${{ item.total_price }}</td>
+                                                                    </tr>
+                                                                    {% endfor %}
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="text-center py-5">
+                                <h4>📭 No hay pedidos</h4>
+                                <p class="text-muted">{% if status_filter %}No hay pedidos con el estado seleccionado{% else %}Aún no se han realizado pedidos{% endif %}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

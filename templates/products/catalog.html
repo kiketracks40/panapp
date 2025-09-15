@@ -1,0 +1,118 @@
+
+ {% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panaderia HOREB App - Catálogo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+       <a class="navbar-brand" href="/">
+        <img src="{% static 'images/Horeb.jpg' %}" alt="PanApp" height="70";  width: auto; >  
+             HOREB App
+        </a>
+        <div class="navbar-nav ms-auto">
+        {% if user.is_authenticated %}
+        <a class="nav-link text-white" href="/my-orders/">📋 Mis Pedidos</a>
+        <a class="nav-link text-white" href="/cart/">🛒 Carrito</a>
+        <span class="nav-link text-white">👋 {{ user.first_name|default:user.username }}</span>
+        <a class="nav-link text-white" href="{% url 'products:logout' %}">🚪 Salir</a>
+        {% else %}
+        <a class="nav-link text-white" href="{% url 'products:login' %}">🔐 Iniciar Sesión</a>
+        <a class="nav-link text-white" href="{% url 'products:register' %}">📝 Registrarse</a>
+    {% endif %}
+</div>
+    </div>
+</nav>
+
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">Nuestros Productos</h1>
+        
+        <div class="row">
+            {% for product in products %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ product.name }}</h5>
+                        <p class="card-text">{{ product.description }}</p>
+                        <p class="card-text">
+                            <small class="text-muted">{{ product.category.name }}</small>
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="h5 mb-0 text-success">${{ product.price }}</span>
+                            <button class="btn btn-primary btn-sm add-to-cart" 
+                             data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-product-price="{{ product.price }}">
+                            Añadir al Carrito
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+   <script>
+  let cartItems = JSON.parse(localStorage.getItem('panapp_cart')) || [];
+    
+    function updateCartCount() {
+        const count = cartItems.reduce((total, item) => total + item.quantity, 0);
+        const cartCountElement = document.getElementById('cart-count');
+        if (cartCountElement) {
+            cartCountElement.textContent = count;
+        }
+    }
+    
+    function saveCart() {
+        localStorage.setItem('panapp_cart', JSON.stringify(cartItems));
+        console.log('Carrito guardado:', cartItems); // Para debuggear
+    }
+    
+    function addToCart(productId, productName, productPrice) {
+        const existingItem = cartItems.find(item => item.id === productId);
+        
+        if (existingItem) {
+            existingItem.quantity += 1;
+        } else {
+            cartItems.push({
+                id: productId,
+                name: productName,
+                price: parseFloat(productPrice),
+                quantity: 1
+            });
+        }
+        
+        saveCart();
+        updateCartCount();
+        
+        // Mostrar notificación
+        alert(`${productName} añadido al carrito! 🎉`);
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('JavaScript cargado!');
+        console.log('Carrito actual:', cartItems); // Para debuggear
+        updateCartCount();
+        
+        document.querySelectorAll('.add-to-cart').forEach(button => {
+            button.addEventListener('click', function(e) {
+                console.log('Botón clickeado!');
+                
+                const productId = e.target.dataset.productId;
+                const productName = e.target.dataset.productName;
+                const productPrice = e.target.dataset.productPrice;
+                
+                console.log('Producto:', productName, 'Precio:', productPrice);
+                
+                addToCart(productId, productName, productPrice);
+            });
+        });
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PanApp - Pedido Exitoso</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <img src="{% static 'images/logo.png' %}" alt="PanApp" height="40" class="me-2">
+                PanApp
+            </a>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card text-center">
+                    <div class="card-body p-5">
+                        <div class="mb-4">
+                            <div class="text-success mb-3">
+                                <i style="font-size: 80px;">✅</i>
+                            </div>
+                            <h2 class="text-success">¡Pedido Confirmado!</h2>
+                            <p class="lead">Tu pedido #{{ order.id }} ha sido recibido exitosamente</p>
+                        </div>
+                        
+                        <div class="card bg-light mb-4">
+                            <div class="card-body">
+                                <h5>📋 Detalles del Pedido</h5>
+                                <div class="row text-start">
+                                    <div class="col-sm-6">
+                                        <strong>Número de Pedido:</strong> #{{ order.id }}<br>
+                                        <strong>Estado:</strong> {{ order.get_status_display }}<br>
+                                        <strong>Total:</strong> ${{ order.total_amount }}
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <strong>Fecha:</strong> {{ order.created_at|date:"d/m/Y H:i" }}<br>
+                                        <strong>Teléfono:</strong> {{ order.delivery_phone }}<br>
+                                        <strong>Dirección:</strong> {{ order.delivery_address }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <strong>📞 Te contactaremos pronto</strong><br>
+                            Nuestro equipo se comunicará contigo para confirmar los detalles de la entrega.
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                            <a href="/" class="btn btn-primary">🏠 Volver al Inicio</a>
+                            <button class="btn btn-success" onclick="clearCartAndRedirect()">
+                                🛒 Hacer Otro Pedido
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function clearCartAndRedirect() {
+        // Limpiar el carrito
+        localStorage.removeItem('panapp_cart');
+        // Ir al catálogo
+        window.location.href = '/';
+    }
+    
+    // Limpiar automáticamente el carrito cuando se confirma el pedido
+    document.addEventListener('DOMContentLoaded', function() {
+        localStorage.removeItem('panapp_cart');
+    });
+    </script>
+</body>
+</html>

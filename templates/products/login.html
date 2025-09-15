@@ -1,0 +1,112 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOREB - Iniciar Sesión</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .login-background {
+            position: relative;
+            min-height: 100vh;
+            background: linear-gradient(135deg,rgb(14, 23, 32) 0%, #0056b3 100%);
+            background-size: cover;
+          
+            background-position: center;
+            overflow: hidden;
+            z-index: 1;
+            
+        }
+        
+        .logo-background {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.1;
+            z-index: 1;
+        }
+        
+        .login-container {
+            position: relative;
+            z-index: 2;
+            padding-top: 100px;
+        }
+        
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: none;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+
+</head>
+<body class="login-background">
+    <!-- Logo transparente de fondo -->
+    <div class="logo-background">
+        <img src="{% static 'images/Horeb.jpg' %}" alt="PanApp Logo" style="width: 200px; height: auto;">
+    </div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: rgba(0, 0, 0, 0.1);">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <img src="{% static 'images/Horeb.jpg' %}" alt="PanApp" height="60" class="me-2">
+                Horeb App
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link text-white" href="/">🏠 Inicio</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container login-container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-4">
+                <div class="card login-card shadow-lg">
+                    <div class="card-body p-5">
+                        <div class="text-center mb-4">
+                            <img src="{% static 'images/Horeb.jpg' %}" alt="PanApp" height="60" class="mb-3">
+                            <h3 class="card-title">🔐 Iniciar Sesión</h3>
+                        </div>
+                        
+                        <!-- Mostrar mensajes -->
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Usuario</label>
+                                <input type="text" class="form-control" id="username" name="username" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Contraseña</label>
+                                <input type="password" class="form-control" id="password" name="password" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 mb-3">Iniciar Sesión</button>
+                        </form>
+                        
+                        <hr>
+                        <div class="text-center">
+                            <p class="mb-2">¿No tienes cuenta?</p>
+                            <a href="{% url 'products:register' %}" class="btn btn-outline-primary">
+                                📝 Crear Cuenta
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
